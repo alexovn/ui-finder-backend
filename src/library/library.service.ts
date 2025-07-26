@@ -40,7 +40,7 @@ export class LibraryService implements OnModuleInit {
     const {
       search,
       page = 1,
-      perPage = 10,
+      perPage = 50,
       orderBy = 'createdAt',
       orderDir = 'desc',
       categories: _categories,
