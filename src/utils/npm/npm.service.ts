@@ -8,7 +8,7 @@ import { AxiosError } from 'axios';
 export class NpmService {
   constructor(private readonly httpService: HttpService) {}
 
-  async fetchLibraryNpmData(packageName: string) {
+  async fetchLibraryNpmData(packageName: string): Promise<number | null> {
     try {
       const res: any = await lastValueFrom(
         this.httpService.get(

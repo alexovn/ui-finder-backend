@@ -210,8 +210,8 @@ export class LibraryService implements OnModuleInit {
       });
     }
 
-    let githubData;
-    let npmData;
+    let githubData: number | null = null;
+    let npmData: number | null = null;
     if (body.githubRepo && body.npmPackage) {
       const repo = body.githubRepo.replace('https://github.com/', '');
       const packageName = body.npmPackage.replace(
@@ -258,10 +258,8 @@ export class LibraryService implements OnModuleInit {
             id: component.id,
           })),
         },
-
-        githubStars: (githubData?.stargazers_count as number) || 0,
-
-        npmDownloads: (npmData?.downloads as number) || 0,
+        githubStars: githubData || 0,
+        npmDownloads: npmData || 0,
       },
       include: {
         category: true,
@@ -323,8 +321,8 @@ export class LibraryService implements OnModuleInit {
         })
       : [];
 
-    let githubData;
-    let npmData;
+    let githubData: number | null = null;
+    let npmData: number | null = null;
     if (body.githubRepo && body.npmPackage) {
       const repo = body.githubRepo.replace('https://github.com/', '');
       const packageName = body.npmPackage.replace(
@@ -364,11 +362,8 @@ export class LibraryService implements OnModuleInit {
         : undefined,
       githubRepo: body.githubRepo || undefined,
       npmPackage: body.npmPackage || undefined,
-      githubStars: githubData
-        ? (githubData.stargazers_count as number)
-        : undefined,
-
-      npmDownloads: npmData ? (npmData.downloads as number) : undefined,
+      githubStars: githubData || undefined,
+      npmDownloads: npmData || undefined,
     };
 
     const library: Library = await this.prisma.library.update({

@@ -12,7 +12,7 @@ export class GithubService {
     private readonly configService: ConfigService,
   ) {}
 
-  async fetchLibraryGithubData(repo: string) {
+  async fetchLibraryGithubData(repo: string): Promise<number | null> {
     try {
       const res: any = await lastValueFrom(
         this.httpService.get(`https://api.github.com/repos/${repo}`, {
