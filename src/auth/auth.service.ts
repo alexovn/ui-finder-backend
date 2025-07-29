@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 
 import { UserService } from '../user/user.service';
@@ -6,12 +10,14 @@ import { JwtService } from '@nestjs/jwt';
 import { User } from '../user/interfaces/user.interface';
 import { AccessToken } from './interfaces/accessToken.interface';
 import { CreateUserDto } from '../user/dto/create-user.dto';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class AuthService {
   constructor(
     private userService: UserService,
     private jwtService: JwtService,
+    private configService: ConfigService,
   ) {}
 
   async validateUser(email: string, password: string): Promise<User> {
@@ -33,6 +39,10 @@ export class AuthService {
   }
 
   async register(data: CreateUserDto): Promise<AccessToken> {
+    if (this.configService.get('ALLOW_REGISTRATION') !== 'true') {
+      throw new ForbiddenException('Registration is disabled');
+    }
+
     const user = await this.userService.getUserByEmail({ email: data.email });
     if (user) {
       throw new BadRequestException('Email already exists');
