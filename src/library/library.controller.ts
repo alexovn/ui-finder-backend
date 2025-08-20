@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -19,6 +20,7 @@ import {
   UpdateLibraryParamsDto,
 } from './dto/update-library.dto';
 import { Public } from '../auth/decorators/public.decorator';
+import { RemoveLibraryParamsDto } from './dto/remove-library.dto';
 @Controller('libraries')
 export class LibraryController {
   constructor(private readonly libraryService: LibraryService) {}
@@ -52,5 +54,12 @@ export class LibraryController {
     @Body(new ValidationPipe()) body: UpdateLibraryDto,
   ): Promise<Library> {
     return await this.libraryService.updateLibrary(params, body);
+  }
+
+  @Delete(':id')
+  async removeLibrary(
+    @Param(new ValidationPipe()) params: RemoveLibraryParamsDto,
+  ): Promise<Library> {
+    return await this.libraryService.removeLibrary(params);
   }
 }

@@ -16,6 +16,7 @@ import {
   UpdateLibraryDto,
   UpdateLibraryParamsDto,
 } from './dto/update-library.dto';
+import { RemoveLibraryParamsDto } from './dto/remove-library.dto';
 
 @Injectable()
 export class LibraryService implements OnModuleInit {
@@ -344,6 +345,34 @@ export class LibraryService implements OnModuleInit {
     });
 
     return library;
+  }
+
+  async removeLibrary(params: RemoveLibraryParamsDto): Promise<Library> {
+    const { id } = params;
+
+    const existingLibrary = await this.prisma.library.findFirst({
+      where: {
+        id,
+      },
+    });
+
+    if (!existingLibrary) {
+      throw new BadRequestException({
+        message: `Library with id ${id} does not exist.`,
+      });
+    }
+
+    return await this.prisma.library.delete({
+      where: {
+        id,
+      },
+      include: {
+        category: true,
+        frameworks: true,
+        features: true,
+        components: true,
+      },
+    });
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_6AM)
