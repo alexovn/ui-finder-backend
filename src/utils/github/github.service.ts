@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { lastValueFrom } from 'rxjs';
 import { AxiosError } from 'axios';
@@ -12,7 +12,7 @@ export class GithubService {
     private readonly configService: ConfigService,
   ) {}
 
-  async fetchLibraryGithubData(repo: string): Promise<number | null> {
+  async fetchLibraryGithubData(repo: string): Promise<any> {
     try {
       const res: any = await lastValueFrom(
         this.httpService.get(`https://api.github.com/repos/${repo}`, {
@@ -26,7 +26,7 @@ export class GithubService {
         return null;
       }
 
-      return (res.data.stargazers_count as number) || 0;
+      return res.data;
     } catch (err: any) {
       const axiosError = err as AxiosError;
 
@@ -36,17 +36,13 @@ export class GithubService {
           axiosError.response.status,
           axiosError.response.data,
         );
-        throw new InternalServerErrorException(
-          `GitHub API error: ${axiosError.response.status}`,
-        );
+        return null;
       } else if (axiosError.request) {
         console.error('No response from GitHub API');
-        throw new InternalServerErrorException('No response from GitHub API');
+        return null;
       } else {
         console.error('Unexpected error:', axiosError.message);
-        throw new InternalServerErrorException(
-          'Unexpected error while fetching GitHub data',
-        );
+        return null;
       }
     }
   }

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import { HttpService } from '@nestjs/axios';
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { lastValueFrom } from 'rxjs';
 import { AxiosError } from 'axios';
 
@@ -8,7 +8,7 @@ import { AxiosError } from 'axios';
 export class NpmService {
   constructor(private readonly httpService: HttpService) {}
 
-  async fetchLibraryNpmData(packageName: string): Promise<number | null> {
+  async fetchLibraryNpmData(packageName: string): Promise<any> {
     try {
       const res: any = await lastValueFrom(
         this.httpService.get(
@@ -20,7 +20,7 @@ export class NpmService {
         return null;
       }
 
-      return (res.data.downloads as number) || 0;
+      return res.data;
     } catch (err: any) {
       const axiosError = err as AxiosError;
 
@@ -30,17 +30,13 @@ export class NpmService {
           axiosError.response.status,
           axiosError.response.data,
         );
-        throw new InternalServerErrorException(
-          `NPM API error: ${axiosError.response.status}`,
-        );
+        return null;
       } else if (axiosError.request) {
         console.error('No response from NPM API');
-        throw new InternalServerErrorException('No response from NPM API');
+        return null;
       } else {
         console.error('Unexpected error:', axiosError.message);
-        throw new InternalServerErrorException(
-          'Unexpected error while fetching NPM data',
-        );
+        return null;
       }
     }
   }

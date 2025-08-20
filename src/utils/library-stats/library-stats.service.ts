@@ -1,21 +1,20 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment */
+
 import { Injectable } from '@nestjs/common';
 
-import { PrismaService } from '../../prisma.service';
 import { GithubService } from '../github/github.service';
 import { NpmService } from '../npm/npm.service';
 
 @Injectable()
 export class LibraryStatsService {
   constructor(
-    private readonly prisma: PrismaService,
     private readonly githubService: GithubService,
     private readonly npmService: NpmService,
   ) {}
 
-  async updateLibraryStats(
-    libraryId: string,
-    githubRepo: string | null,
-    npmPackage: string | null,
+  async getLibraryStats(
+    githubRepo: string | null | undefined,
+    npmPackage: string | null | undefined,
   ) {
     const repo = githubRepo
       ? githubRepo.replace('https://github.com/', '')
@@ -24,19 +23,14 @@ export class LibraryStatsService {
       ? npmPackage.replace('https://www.npmjs.com/package/', '')
       : null;
 
-    const [githubStars, npmDownloads] = await Promise.all([
+    const [githubRepoData, npmPackageData] = await Promise.all([
       repo ? this.githubService.fetchLibraryGithubData(repo) : null,
       packageName ? this.npmService.fetchLibraryNpmData(packageName) : null,
     ]);
 
-    await this.prisma.library.update({
-      where: { id: libraryId },
-      data: {
-        githubStars: githubStars || 0,
-        npmDownloads: npmDownloads || 0,
-      },
-    });
-
-    return { githubStars, npmDownloads };
+    return {
+      githubRepoData,
+      npmPackageData,
+    };
   }
 }

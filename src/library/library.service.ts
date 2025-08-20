@@ -6,8 +6,6 @@ import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 
 import { PrismaService } from '../prisma.service';
-import { GithubService } from '../utils/github/github.service';
-import { NpmService } from '../utils/npm/npm.service';
 import { LibraryStatsService } from '../utils/library-stats/library-stats.service';
 
 import { Library, Libraries } from './interfaces/library.interface';
@@ -25,8 +23,6 @@ export class LibraryService implements OnModuleInit {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly githubService: GithubService,
-    private readonly npmService: NpmService,
     private readonly libraryStatsService: LibraryStatsService,
   ) {
     this.BATCH_SIZE = 100;
@@ -210,27 +206,11 @@ export class LibraryService implements OnModuleInit {
       });
     }
 
-    let githubData: number | null = null;
-    let npmData: number | null = null;
-    if (body.githubRepo && body.npmPackage) {
-      const repo = body.githubRepo.replace('https://github.com/', '');
-      const packageName = body.npmPackage.replace(
-        'https://www.npmjs.com/package/',
-        '',
+    const { githubRepoData, npmPackageData } =
+      await this.libraryStatsService.getLibraryStats(
+        body.githubRepo,
+        body.npmPackage,
       );
-
-      const [githubRepoData, npmPackageData] = await Promise.all([
-        this.githubService.fetchLibraryGithubData(repo),
-        this.npmService.fetchLibraryNpmData(packageName),
-      ]);
-
-      if (githubRepoData) {
-        githubData = githubRepoData;
-      }
-      if (npmPackageData) {
-        npmData = npmPackageData;
-      }
-    }
 
     const library: Library = await this.prisma.library.create({
       data: {
@@ -258,8 +238,8 @@ export class LibraryService implements OnModuleInit {
             id: component.id,
           })),
         },
-        githubStars: githubData || 0,
-        npmDownloads: npmData || 0,
+        githubStars: githubRepoData?.stargazers_count || 0,
+        npmDownloads: npmPackageData?.downloads || 0,
       },
       include: {
         category: true,
@@ -321,27 +301,11 @@ export class LibraryService implements OnModuleInit {
         })
       : [];
 
-    let githubData: number | null = null;
-    let npmData: number | null = null;
-    if (body.githubRepo && body.npmPackage) {
-      const repo = body.githubRepo.replace('https://github.com/', '');
-      const packageName = body.npmPackage.replace(
-        'https://www.npmjs.com/package/',
-        '',
+    const { githubRepoData, npmPackageData } =
+      await this.libraryStatsService.getLibraryStats(
+        body.githubRepo,
+        body.npmPackage,
       );
-
-      const [githubRepoData, npmPackageData] = await Promise.all([
-        this.githubService.fetchLibraryGithubData(repo),
-        this.npmService.fetchLibraryNpmData(packageName),
-      ]);
-
-      if (githubRepoData) {
-        githubData = githubRepoData;
-      }
-      if (npmPackageData) {
-        npmData = npmPackageData;
-      }
-    }
 
     const updateData = {
       name: body.name || undefined,
@@ -362,8 +326,8 @@ export class LibraryService implements OnModuleInit {
         : undefined,
       githubRepo: body.githubRepo || undefined,
       npmPackage: body.npmPackage || undefined,
-      githubStars: githubData || undefined,
-      npmDownloads: npmData || undefined,
+      githubStars: githubRepoData?.stargazers_count || undefined,
+      npmDownloads: npmPackageData?.downloads || undefined,
     };
 
     const library: Library = await this.prisma.library.update({
@@ -400,11 +364,19 @@ export class LibraryService implements OnModuleInit {
       if (libraries.length === 0) break;
 
       const requests = libraries.map(async (library) => {
-        return await this.libraryStatsService.updateLibraryStats(
-          library.id,
-          library.githubRepo,
-          library.npmPackage,
-        );
+        const { githubRepoData, npmPackageData } =
+          await this.libraryStatsService.getLibraryStats(
+            library.githubRepo,
+            library.npmPackage,
+          );
+
+        return await this.prisma.library.update({
+          where: { id: library.id },
+          data: {
+            githubStars: githubRepoData?.stargazers_count || 0,
+            npmDownloads: npmPackageData?.downloads || 0,
+          },
+        });
       });
 
       await Promise.all(requests);
