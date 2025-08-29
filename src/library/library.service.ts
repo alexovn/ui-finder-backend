@@ -48,20 +48,25 @@ export class LibraryService implements OnModuleInit {
 
     const skip = (page - 1) * perPage;
 
-    function transformData(data: string | string[] | undefined): string[] {
-      if (Array.isArray(data)) {
-        return data;
-      }
-      if (data) {
-        return data.split(',');
-      }
+    const normalizeFilter = (data: string | string[] | undefined): string[] => {
+      if (Array.isArray(data)) return data;
+      if (typeof data === 'string' && data.length > 0) return data.split(',');
       return [];
-    }
+    };
 
-    const categories = transformData(_categories);
-    const frameworks = transformData(_frameworks);
-    const features = transformData(_features);
-    const components = transformData(_components);
+    const filterAndCount = (
+      table: string,
+      joinTable: string,
+      values: string[],
+    ): string => {
+      if (!values.length) return '';
+      return `AND (SELECT COUNT(*) FROM "${table}" JOIN "${joinTable}" ON "${table}"."A" = "${joinTable}"."id" WHERE "${table}"."B" = "Library"."id" AND "${joinTable}"."value" IN (${values.map((v) => `'${v}'`).join(',')})) = ${values.length}`;
+    };
+
+    const categories = normalizeFilter(_categories);
+    const frameworks = normalizeFilter(_frameworks);
+    const features = normalizeFilter(_features);
+    const components = normalizeFilter(_components);
 
     const searchQuery = search?.trim() || '';
     const searchCondition = searchQuery
@@ -71,13 +76,33 @@ export class LibraryService implements OnModuleInit {
       OR EXISTS (SELECT 1 FROM "_ComponentToLibrary" JOIN "Component" ON "_ComponentToLibrary"."A" = "Component"."id" WHERE "_ComponentToLibrary"."B" = "Library"."id" AND "Component"."value" % $1))`
       : 'TRUE';
 
+    const categoryFilter = categories.length
+      ? `AND "Library"."categoryId" IN (SELECT "id" FROM "Category" WHERE "value" IN (${categories.map((c) => `'${c}'`).join(',')})) AND (SELECT COUNT(*) FROM "Category" WHERE "id" = "Library"."categoryId" AND "value" IN (${categories.map((c) => `'${c}'`).join(',')})) = ${categories.length}`
+      : '';
+
+    const frameworkFilter = filterAndCount(
+      '_FrameworkToLibrary',
+      'Framework',
+      frameworks,
+    );
+    const featureFilter = filterAndCount(
+      '_FeatureToLibrary',
+      'Feature',
+      features,
+    );
+    const componentFilter = filterAndCount(
+      '_ComponentToLibrary',
+      'Component',
+      components,
+    );
+
     const whereClause = `
-    WHERE ${searchCondition}
-    ${categories.length ? `AND "Library"."categoryId" IN (SELECT "id" FROM "Category" WHERE "value" IN (${categories.map((c) => `'${c}'`).join(',')}))` : ''}
-    ${frameworks.length ? `AND EXISTS (SELECT 1 FROM "_FrameworkToLibrary" JOIN "Framework" ON "_FrameworkToLibrary"."A" = "Framework"."id" WHERE "_FrameworkToLibrary"."B" = "Library"."id" AND "Framework"."value" IN (${frameworks.map((f) => `'${f}'`).join(',')}))` : ''}
-    ${features.length ? `AND EXISTS (SELECT 1 FROM "_FeatureToLibrary" JOIN "Feature" ON "_FeatureToLibrary"."A" = "Feature"."id" WHERE "_FeatureToLibrary"."B" = "Library"."id" AND "Feature"."value" IN (${features.map((f) => `'${f}'`).join(',')}))` : ''}
-    ${components.length ? `AND EXISTS (SELECT 1 FROM "_ComponentToLibrary" JOIN "Component" ON "_ComponentToLibrary"."A" = "Component"."id" WHERE "_ComponentToLibrary"."B" = "Library"."id" AND "Component"."value" IN (${components.map((c) => `'${c}'`).join(',')}))` : ''}
-  `;
+      WHERE ${searchCondition}
+      ${categoryFilter}
+      ${frameworkFilter}
+      ${featureFilter}
+      ${componentFilter}
+    `;
 
     const libraries: Library[] = await this.prisma.$queryRawUnsafe(
       `
