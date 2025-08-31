@@ -1,8 +1,41 @@
 services:
+  nginx-proxy:
+    image: nginxproxy/nginx-proxy:1.8-alpine
+    container_name: nginx-proxy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - html:/usr/share/nginx/html
+      - certs:/etc/nginx/certs:ro
+      - /var/run/docker.sock:/tmp/docker.sock:ro
+    networks:
+      - net
+
+  nginx-proxy-acme:
+    image: nginxproxy/acme-companion
+    container_name: nginx-proxy-acme
+    restart: always
+    env_file:
+      - .env.prod
+    environment:
+      - DEFAULT_EMAIL=${EMAIL}
+    volumes_from:
+      - nginx-proxy
+    volumes:
+      - certs:/etc/nginx/certs:rw
+      - acme:/etc/acme.sh
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - nginx-proxy
+    networks:
+      - net
+
   db:
     image: postgres:17-alpine
     hostname: db
-    container_name: ui-finder-db
+    container_name: db
     restart: always
     env_file:
     - .env.prod
@@ -14,53 +47,69 @@ services:
       - pgdata:/var/lib/postgresql/data
     ports:
       - "${DB_PORT}:${DB_PORT}"
-    networks:
-      - ui-finder-net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 10s
-      timeout: 5s
+      timeout: 10s
+      start_period: 30s
       retries: 3
-  
-  backend:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: ui-finder-backend
-    env_file:
-     - .env.prod
-    environment:
-      - PORT=${PORT} 
-    ports:
-      - "${PORT}:${PORT}"
-    depends_on:
-      - db
     networks:
-      - ui-finder-net
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://backend:4444/healthcheck"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-
+      - net
+  
   pgadmin:
     image: dpage/pgadmin4
-    container_name: ui-finder-pgadmin
+    container_name: pgadmin
     restart: always
     env_file:
     - .env.prod
     environment:
-      - PGADMIN_DEFAULT_EMAIL=${PGADMIN_EMAIL}
+      - PGADMIN_DEFAULT_EMAIL=${EMAIL}
       - PGADMIN_DEFAULT_PASSWORD=${PGADMIN_PASSWORD}
+      - VIRTUAL_HOST=${PGADMIN_HOST_NAME}
+      - LETSENCRYPT_HOST=${PGADMIN_HOST_NAME}
+      - LETSENCRYPT_EMAIL=${EMAIL}
     ports:
       - ${PGADMIN_HOST_PORT}:${PGADMIN_CONTAINER_PORT}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -O - http://localhost/misc/ping"]
+      interval: 10s
+      timeout: 10s
+      start_period: 160s
+      retries: 3
     depends_on:
       - db
     networks:
-     - ui-finder-net
+     - net
+  
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+     - .env.prod
+    environment:
+      - PORT=${APP_PORT} 
+      - VIRTUAL_HOST=${APP_HOST_NAME}
+      - LETSENCRYPT_HOST=${APP_HOST_NAME}
+      - LETSENCRYPT_EMAIL=${EMAIL}
+    ports:
+      - "${APP_PORT}:${APP_PORT}"
+    healthcheck:
+      test: test ! -f /tmp/drain && curl -f http://localhost:4444/healthcheck"
+      interval: 5s
+      retries: 1
+    depends_on:
+      - db
+    labels:
+      docker-rollout.pre-stop-hook: "touch /tmp/drain && sleep 10"
+    networks:
+      - net
 
 networks:
-  ui-finder-net:
+  net:
 
 volumes:
   pgdata:
+  html:
+  certs:
+  acme:
