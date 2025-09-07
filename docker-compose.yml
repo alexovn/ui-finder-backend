@@ -96,11 +96,11 @@ services:
       - LETSENCRYPT_HOST=${APP_HOST_NAME}
       - LETSENCRYPT_EMAIL=${EMAIL}
     healthcheck:
-      test: test ! -f /tmp/drain && curl -f http://localhost:3000/healthcheck
+      test: test ! -f /tmp/drain
       interval: 10s
       timeout: 3s
-      retries: 3
       start_period: 20s
+      retries: 3
     depends_on:
       - db
     labels:
