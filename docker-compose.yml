@@ -97,8 +97,10 @@ services:
       - LETSENCRYPT_EMAIL=${EMAIL}
     healthcheck:
       test: test ! -f /tmp/drain && curl -f http://localhost:3000/healthcheck
-      interval: 5s
-      retries: 1
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
     depends_on:
       - db
     labels:
