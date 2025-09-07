@@ -26,5 +26,5 @@ jobs:
           cd apps/ui-finder-backend
           git pull origin main
           docker compose --env-file .env.prod build app
-          docker rollout app
+          docker rollout --env-file .env.prod app
         EOF
