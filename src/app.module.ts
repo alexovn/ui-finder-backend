@@ -14,6 +14,7 @@ import { UserModule } from './user/user.module';
 import { JwtGuard } from './auth/guards/jwt.guard';
 import { JwtStrategy } from './auth/strategy/jwt.strategy';
 import { LibraryStatsModule } from './utils/library-stats/library-stats.modules';
+import { HealthModule } from './health/health.module';
 
 const ENV = process.env.NODE_ENV;
 
@@ -29,6 +30,7 @@ const ENV = process.env.NODE_ENV;
     LibraryStatsModule,
     AuthModule,
     UserModule,
+    HealthModule,
   ],
   controllers: [AppController],
   providers: [

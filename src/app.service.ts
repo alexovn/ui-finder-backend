@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class AppService {
-  getHealthcheck(): { status: string } {
-    return { status: 'ok' };
+  getAppStatus() {
+    return { status: 'App is ready' };
   }
 }

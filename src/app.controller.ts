@@ -7,8 +7,8 @@ export class AppController {
   constructor(private readonly appService: AppService) {}
 
   @Public()
-  @Get('/healthcheck')
-  getHealthcheck(): { status: string } {
-    return this.appService.getHealthcheck();
+  @Get('/')
+  getAppStatus() {
+    return this.appService.getAppStatus();
   }
 }
