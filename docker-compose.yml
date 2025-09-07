@@ -96,7 +96,7 @@ services:
       - LETSENCRYPT_HOST=${APP_HOST_NAME}
       - LETSENCRYPT_EMAIL=${EMAIL}
     healthcheck:
-      test: test ! -f /tmp/drain && curl -f http://localhost:4444/healthcheck"
+      test: test ! -f /tmp/drain && curl -f http://localhost:3000/healthcheck"
       interval: 5s
       retries: 1
     depends_on:
