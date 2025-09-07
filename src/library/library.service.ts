@@ -125,7 +125,7 @@ export class LibraryService implements OnModuleInit {
       LEFT JOIN "Component" ON "_ComponentToLibrary"."A" = "Component"."id"
       ${whereClause}
       GROUP BY "Library"."id", "Category"."id"
-      ORDER BY name_similarity DESC, "Library"."${orderBy}" ${orderDir.toUpperCase()}
+      ${searchQuery ? `ORDER BY "Library"."${orderBy}" ${orderDir.toUpperCase()}, name_similarity DESC` : `ORDER BY "Library"."${orderBy}" ${orderDir.toUpperCase()}`}
       LIMIT ${perPage} OFFSET ${skip};
       `,
       searchQuery,
