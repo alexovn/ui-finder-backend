@@ -60,6 +60,8 @@ services:
     image: dpage/pgadmin4
     container_name: pgadmin
     restart: always
+    expose:
+      - ${PGADMIN_PORT}
     env_file:
     - .env.prod
     environment:
@@ -68,8 +70,6 @@ services:
       - VIRTUAL_HOST=${PGADMIN_HOST_NAME}
       - LETSENCRYPT_HOST=${PGADMIN_HOST_NAME}
       - LETSENCRYPT_EMAIL=${EMAIL}
-    ports:
-      - ${PGADMIN_HOST_PORT}:${PGADMIN_CONTAINER_PORT}
     healthcheck:
       test: ["CMD-SHELL", "wget -O - http://localhost/misc/ping"]
       interval: 10s
@@ -85,15 +85,16 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    expose:
+      - ${APP_PORT}
     env_file:
      - .env.prod
     environment:
       - PORT=${APP_PORT} 
       - VIRTUAL_HOST=${APP_HOST_NAME}
+      - VIRTUAL_PORT=${APP_PORT}
       - LETSENCRYPT_HOST=${APP_HOST_NAME}
       - LETSENCRYPT_EMAIL=${EMAIL}
-    ports:
-      - "${APP_PORT}:${APP_PORT}"
     healthcheck:
       test: test ! -f /tmp/drain && curl -f http://localhost:4444/healthcheck"
       interval: 5s
