@@ -8,7 +8,11 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma.service';
 import { LibraryStatsService } from '../utils/library-stats/library-stats.service';
 
-import { Library, Libraries } from './interfaces/library.interface';
+import {
+  Library,
+  Libraries,
+  LibrariesTotalCounter,
+} from './interfaces/library.interface';
 import { GetLibrariesDto } from './dto/get-libraries.dto';
 import { GetLibraryParamsDto } from './dto/get-library.dto';
 import { CreateLibraryDto } from './dto/create-library.dto';
@@ -150,6 +154,15 @@ export class LibraryService implements OnModuleInit {
           total,
           totalPages,
         },
+      },
+    };
+  }
+
+  async getLibrariesTotalCounter(): Promise<LibrariesTotalCounter> {
+    const libraries = await this.prisma.library.findMany();
+    return {
+      data: {
+        total: libraries.length,
       },
     };
   }

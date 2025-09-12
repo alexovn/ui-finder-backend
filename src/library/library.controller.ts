@@ -34,6 +34,12 @@ export class LibraryController {
   }
 
   @Public()
+  @Get('/total')
+  async getLibrariesTotalCounter() {
+    return await this.libraryService.getLibrariesTotalCounter();
+  }
+
+  @Public()
   @Get(':id')
   async getLibrary(
     @Param(new ValidationPipe()) params: GetLibraryParamsDto,

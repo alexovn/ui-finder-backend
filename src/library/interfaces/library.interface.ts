@@ -32,3 +32,9 @@ export interface Libraries {
     };
   };
 }
+
+export interface LibrariesTotalCounter {
+  data: {
+    total: number;
+  };
+}
