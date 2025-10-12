@@ -14,7 +14,7 @@ export class GetLibrariesDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @IsIn([50, 100, 150])
+  @IsIn([10, 50, 100, 150])
   perPage?: number;
 
   @IsOptional()
