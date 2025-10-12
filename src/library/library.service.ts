@@ -6,6 +6,7 @@ import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 
 import { PrismaService } from '../prisma.service';
+import { Prisma } from 'generated/prisma/client';
 import { LibraryStatsService } from '../utils/library-stats/library-stats.service';
 
 import {
@@ -50,21 +51,14 @@ export class LibraryService implements OnModuleInit {
       components: _components,
     } = query;
 
-    const skip = (page - 1) * perPage;
+    const pageNum = Number(page) || 1;
+    const perPageNum = Number(perPage) || 50;
+    const skip = (pageNum - 1) * perPageNum;
 
     const normalizeFilter = (data: string | string[] | undefined): string[] => {
       if (Array.isArray(data)) return data;
       if (typeof data === 'string' && data.length > 0) return data.split(',');
       return [];
-    };
-
-    const filterAndCount = (
-      table: string,
-      joinTable: string,
-      values: string[],
-    ): string => {
-      if (!values.length) return '';
-      return `AND (SELECT COUNT(*) FROM "${table}" JOIN "${joinTable}" ON "${table}"."A" = "${joinTable}"."id" WHERE "${table}"."B" = "Library"."id" AND "${joinTable}"."value" IN (${values.map((v) => `'${v}'`).join(',')})) = ${values.length}`;
     };
 
     const categories = normalizeFilter(_categories);
@@ -73,45 +67,92 @@ export class LibraryService implements OnModuleInit {
     const components = normalizeFilter(_components);
 
     const searchQuery = search?.trim() || '';
-    const searchCondition = searchQuery
-      ? `("Library"."name" % $1 
-      OR EXISTS (SELECT 1 FROM "_FrameworkToLibrary" JOIN "Framework" ON "_FrameworkToLibrary"."A" = "Framework"."id" WHERE "_FrameworkToLibrary"."B" = "Library"."id" AND "Framework"."value" % $1)
-      OR EXISTS (SELECT 1 FROM "_FeatureToLibrary" JOIN "Feature" ON "_FeatureToLibrary"."A" = "Feature"."id" WHERE "_FeatureToLibrary"."B" = "Library"."id" AND "Feature"."value" % $1)
-      OR EXISTS (SELECT 1 FROM "_ComponentToLibrary" JOIN "Component" ON "_ComponentToLibrary"."A" = "Component"."id" WHERE "_ComponentToLibrary"."B" = "Library"."id" AND "Component"."value" % $1))`
-      : 'TRUE';
 
-    const categoryFilter = categories.length
-      ? `AND "Library"."categoryId" IN (SELECT "id" FROM "Category" WHERE "value" IN (${categories.map((c) => `'${c}'`).join(',')})) AND (SELECT COUNT(*) FROM "Category" WHERE "id" = "Library"."categoryId" AND "value" IN (${categories.map((c) => `'${c}'`).join(',')})) = ${categories.length}`
-      : '';
+    const allowedOrderFields = [
+      'createdAt',
+      'name',
+      'githubStars',
+      'npmDownloads',
+    ];
+    const allowedOrderDirs = ['asc', 'desc'];
+    const orderField = allowedOrderFields.includes(orderBy)
+      ? orderBy
+      : 'createdAt';
+    const orderDirection = allowedOrderDirs.includes(orderDir.toLowerCase())
+      ? orderDir.toLowerCase()
+      : 'desc';
 
-    const frameworkFilter = filterAndCount(
-      '_FrameworkToLibrary',
-      'Framework',
-      frameworks,
-    );
-    const featureFilter = filterAndCount(
-      '_FeatureToLibrary',
-      'Feature',
-      features,
-    );
-    const componentFilter = filterAndCount(
-      '_ComponentToLibrary',
-      'Component',
-      components,
-    );
+    const searchFrag = searchQuery
+      ? Prisma.sql`
+        ("Library"."name" % ${searchQuery}
+         OR EXISTS (SELECT 1 FROM "_FrameworkToLibrary" JOIN "Framework" ON "_FrameworkToLibrary"."A" = "Framework"."id" WHERE "_FrameworkToLibrary"."B" = "Library"."id" AND "Framework"."value" % ${searchQuery})
+         OR EXISTS (SELECT 1 FROM "_FeatureToLibrary" JOIN "Feature" ON "_FeatureToLibrary"."A" = "Feature"."id" WHERE "_FeatureToLibrary"."B" = "Library"."id" AND "Feature"."value" % ${searchQuery})
+         OR EXISTS (SELECT 1 FROM "_ComponentToLibrary" JOIN "Component" ON "_ComponentToLibrary"."A" = "Component"."id" WHERE "_ComponentToLibrary"."B" = "Library"."id" AND "Component"."value" % ${searchQuery}))`
+      : Prisma.sql`TRUE`;
 
-    const whereClause = `
-      WHERE ${searchCondition}
-      ${categoryFilter}
-      ${frameworkFilter}
-      ${featureFilter}
-      ${componentFilter}
-    `;
+    const joinList = (arr: string[]) =>
+      arr.length ? Prisma.join(arr.map((v) => Prisma.sql`${v}`)) : null;
 
-    const libraries: Library[] = await this.prisma.$queryRawUnsafe(
-      `
+    const categoryFrag = categories.length
+      ? Prisma.sql`
+          AND "Library"."categoryId" IN (SELECT "id" FROM "Category" WHERE "value" IN (${joinList(categories)}))
+          AND (SELECT COUNT(*) FROM "Category" WHERE "id" = "Library"."categoryId" AND "value" IN (${joinList(categories)})) = ${categories.length}
+        `
+      : Prisma.empty;
+
+    const frameworkFrag = frameworks.length
+      ? Prisma.sql`
+          AND (SELECT COUNT(*) FROM "_FrameworkToLibrary" JOIN "Framework" ON "_FrameworkToLibrary"."A" = "Framework"."id"
+            WHERE "_FrameworkToLibrary"."B" = "Library"."id" AND "Framework"."value" IN (${joinList(frameworks)})) = ${frameworks.length}
+        `
+      : Prisma.empty;
+
+    const featureFrag = features.length
+      ? Prisma.sql`
+          AND (SELECT COUNT(*) FROM "_FeatureToLibrary" JOIN "Feature" ON "_FeatureToLibrary"."A" = "Feature"."id"
+            WHERE "_FeatureToLibrary"."B" = "Library"."id" AND "Feature"."value" IN (${joinList(features)})) = ${features.length}
+        `
+      : Prisma.empty;
+
+    const componentFrag = components.length
+      ? Prisma.sql`
+          AND (SELECT COUNT(*) FROM "_ComponentToLibrary" JOIN "Component" ON "_ComponentToLibrary"."A" = "Component"."id"
+            WHERE "_ComponentToLibrary"."B" = "Library"."id" AND "Component"."value" IN (${joinList(components)})) = ${components.length}
+        `
+      : Prisma.empty;
+
+    let orderFrag: Prisma.Sql;
+    const orderKey = `${orderField}:${orderDirection}`;
+    switch (orderKey) {
+      case 'createdAt:asc':
+        orderFrag = Prisma.sql`ORDER BY "Library"."createdAt" ASC`;
+        break;
+      case 'createdAt:desc':
+        orderFrag = Prisma.sql`ORDER BY "Library"."createdAt" DESC`;
+        break;
+      case 'name:asc':
+        orderFrag = Prisma.sql`ORDER BY "Library"."name" ASC`;
+        break;
+      case 'name:desc':
+        orderFrag = Prisma.sql`ORDER BY "Library"."name" DESC`;
+        break;
+      case 'githubStars:asc':
+        orderFrag = Prisma.sql`ORDER BY "Library"."githubStars" ASC`;
+        break;
+      case 'githubStars:desc':
+        orderFrag = Prisma.sql`ORDER BY "Library"."githubStars" DESC`;
+        break;
+      case 'npmDownloads:asc':
+        orderFrag = Prisma.sql`ORDER BY "Library"."npmDownloads" ASC`;
+        break;
+      default:
+        orderFrag = Prisma.sql`ORDER BY "Library"."npmDownloads" DESC`;
+    }
+
+    const libraries: Library[] = await this.prisma.$queryRaw(
+      Prisma.sql`
       SELECT "Library".*,
-            similarity("Library"."name", COALESCE($1, '')) AS name_similarity,
+            similarity("Library"."name", COALESCE(${searchQuery}, '')) AS name_similarity,
             jsonb_build_object('id', "Category"."id", 'name', "Category"."name", 'value', "Category"."value") AS "category",
             COALESCE(jsonb_agg(DISTINCT jsonb_build_object('id', "Framework"."id", 'name', "Framework"."name", 'value', "Framework"."value")) 
             FILTER (WHERE "Framework"."id" IS NOT NULL), '[]') AS "frameworks",
@@ -127,24 +168,30 @@ export class LibraryService implements OnModuleInit {
       LEFT JOIN "Feature" ON "_FeatureToLibrary"."A" = "Feature"."id"
       LEFT JOIN "_ComponentToLibrary" ON "Library"."id" = "_ComponentToLibrary"."B"
       LEFT JOIN "Component" ON "_ComponentToLibrary"."A" = "Component"."id"
-      ${whereClause}
+      WHERE ${searchFrag}
+      ${categoryFrag}
+      ${frameworkFrag}
+      ${featureFrag}
+      ${componentFrag}
       GROUP BY "Library"."id", "Category"."id"
-      ${searchQuery ? `ORDER BY "Library"."${orderBy}" ${orderDir.toUpperCase()}, name_similarity DESC` : `ORDER BY "Library"."${orderBy}" ${orderDir.toUpperCase()}`}
-      LIMIT ${perPage} OFFSET ${skip};
+      ${orderFrag}${searchQuery ? Prisma.sql`, name_similarity DESC` : Prisma.empty}
+  LIMIT ${perPageNum} OFFSET ${skip};
       `,
-      searchQuery,
     );
 
-    const totalResult: any = await this.prisma.$queryRawUnsafe(
-      `
+    const totalResult: any = await this.prisma.$queryRaw(
+      Prisma.sql`
       SELECT COUNT(*) AS total FROM "Library"
-      ${whereClause};
+      WHERE ${searchFrag}
+      ${categoryFrag}
+      ${frameworkFrag}
+      ${featureFrag}
+      ${componentFrag};
       `,
-      searchQuery,
     );
 
     const total = Number(totalResult[0]?.total || 0);
-    const totalPages = Math.ceil(total / perPage);
+    const totalPages = Math.ceil(total / perPageNum);
 
     return {
       data: libraries,
