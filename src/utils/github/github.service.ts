@@ -1,49 +1,37 @@
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
+/* eslint-disable @typescript-eslint/no-redundant-type-constituents */
+/* eslint-disable @typescript-eslint/no-require-imports */
+/* eslint-disable @typescript-eslint/no-unsafe-call */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { Injectable } from '@nestjs/common';
-import { HttpService } from '@nestjs/axios';
-import { lastValueFrom } from 'rxjs';
-import { AxiosError } from 'axios';
 import { ConfigService } from '@nestjs/config';
+import type { Octokit } from '@octokit/rest';
+import { Endpoints } from '@octokit/types';
+
+const { Octokit: OctokitClass } = require('@octokit/rest');
+
+type GetRepoResponse = Endpoints['GET /repos/{owner}/{repo}']['response'];
 
 @Injectable()
 export class GithubService {
-  constructor(
-    private readonly httpService: HttpService,
-    private readonly configService: ConfigService,
-  ) {}
+  private octokit: Octokit;
 
-  async fetchLibraryGithubData(repo: string): Promise<any> {
-    try {
-      const res: any = await lastValueFrom(
-        this.httpService.get(`https://api.github.com/repos/${repo}`, {
-          headers: {
-            Authorization: `token ${this.configService.get('GITHUB_TOKEN')}`,
-          },
-        }),
-      );
+  constructor(private readonly configService: ConfigService) {
+    this.octokit = new OctokitClass({
+      auth: this.configService.get('GITHUB_TOKEN'),
+      log: {
+        debug: () => {},
+        info: () => {},
+        warn: console.warn,
+        error: console.error,
+      },
+    });
+  }
 
-      if (!res) {
-        return null;
-      }
-
-      return res.data;
-    } catch (err: any) {
-      const axiosError = err as AxiosError;
-
-      if (axiosError.response) {
-        console.error(
-          'GitHub API error:',
-          axiosError.response.status,
-          axiosError.response.data,
-        );
-        return null;
-      } else if (axiosError.request) {
-        console.error('No response from GitHub API');
-        return null;
-      } else {
-        console.error('Unexpected error:', axiosError.message);
-        return null;
-      }
-    }
+  async fetchLibraryGithubData(
+    repoStr: string,
+  ): Promise<GetRepoResponse['data'] | undefined> {
+    const [owner, repo] = repoStr.split('/');
+    const { data } = await this.octokit.repos.get({ owner, repo });
+    return data;
   }
 }

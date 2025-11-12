@@ -1,27 +1,35 @@
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
 import { lastValueFrom } from 'rxjs';
-import { AxiosError } from 'axios';
+import { AxiosError, AxiosResponse } from 'axios';
+
+interface GetPackageResponse {
+  downloads: number;
+  start: string;
+  end: string;
+  package: string;
+}
 
 @Injectable()
 export class NpmService {
   constructor(private readonly httpService: HttpService) {}
 
-  async fetchLibraryNpmData(packageName: string): Promise<any> {
+  async fetchLibraryNpmData(
+    packageName: string,
+  ): Promise<GetPackageResponse | undefined> {
     try {
-      const res: any = await lastValueFrom(
+      const res = await lastValueFrom<AxiosResponse<GetPackageResponse>>(
         this.httpService.get(
           `https://api.npmjs.org/downloads/point/last-month/${packageName}`,
         ),
       );
 
       if (!res) {
-        return null;
+        return;
       }
 
       return res.data;
-    } catch (err: any) {
+    } catch (err: unknown) {
       const axiosError = err as AxiosError;
 
       if (axiosError.response) {
@@ -30,13 +38,13 @@ export class NpmService {
           axiosError.response.status,
           axiosError.response.data,
         );
-        return null;
+        return;
       } else if (axiosError.request) {
         console.error('No response from NPM API');
-        return null;
+        return;
       } else {
         console.error('Unexpected error:', axiosError.message);
-        return null;
+        return;
       }
     }
   }
