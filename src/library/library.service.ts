@@ -71,8 +71,8 @@ export class LibraryService implements OnModuleInit {
     const allowedOrderFields = [
       'createdAt',
       'name',
-      'githubStars',
-      'npmDownloads',
+      'starsCount',
+      'downloadsCount',
     ];
     const allowedOrderDirs = ['asc', 'desc'];
     const orderField = allowedOrderFields.includes(orderBy)
@@ -136,23 +136,23 @@ export class LibraryService implements OnModuleInit {
       case 'name:desc':
         orderFrag = Prisma.sql`ORDER BY "Library"."name" DESC`;
         break;
-      case 'githubStars:asc':
-        orderFrag = Prisma.sql`ORDER BY "Library"."githubStars" ASC`;
+      case 'starsCount:asc':
+        orderFrag = Prisma.sql`ORDER BY "Library"."starsCount" ASC`;
         break;
-      case 'githubStars:desc':
-        orderFrag = Prisma.sql`ORDER BY "Library"."githubStars" DESC`;
+      case 'starsCount:desc':
+        orderFrag = Prisma.sql`ORDER BY "Library"."starsCount" DESC`;
         break;
-      case 'npmDownloads:asc':
-        orderFrag = Prisma.sql`ORDER BY "Library"."npmDownloads" ASC`;
+      case 'downloadsCount:asc':
+        orderFrag = Prisma.sql`ORDER BY "Library"."downloadsCount" ASC`;
         break;
       default:
-        orderFrag = Prisma.sql`ORDER BY "Library"."npmDownloads" DESC`;
+        orderFrag = Prisma.sql`ORDER BY "Library"."downloadsCount" DESC`;
     }
 
     const libraries: Library[] = await this.prisma.$queryRaw(
       Prisma.sql`
       SELECT "Library".*,
-            similarity("Library"."name", COALESCE(${searchQuery}, '')) AS name_similarity,
+            similarity("Library"."name", COALESCE(${searchQuery}, '')) AS "nameSimilarity",
             jsonb_build_object('id', "Category"."id", 'name', "Category"."name", 'value', "Category"."value") AS "category",
             COALESCE(jsonb_agg(DISTINCT jsonb_build_object('id', "Framework"."id", 'name', "Framework"."name", 'value', "Framework"."value")) 
             FILTER (WHERE "Framework"."id" IS NOT NULL), '[]') AS "frameworks",
@@ -174,8 +174,8 @@ export class LibraryService implements OnModuleInit {
       ${featureFrag}
       ${componentFrag}
       GROUP BY "Library"."id", "Category"."id"
-      ${orderFrag}${searchQuery ? Prisma.sql`, name_similarity DESC` : Prisma.empty}
-  LIMIT ${perPageNum} OFFSET ${skip};
+      ${orderFrag}${searchQuery ? Prisma.sql`, "nameSimilarity" DESC` : Prisma.empty}
+      LIMIT ${perPageNum} OFFSET ${skip};
       `,
     );
 
@@ -294,8 +294,8 @@ export class LibraryService implements OnModuleInit {
 
     const { githubRepoData, npmPackageData } =
       await this.libraryStatsService.getLibraryStats(
-        body.githubRepo,
-        body.npmPackage,
+        body.githubUrl,
+        body.npmUrl,
       );
 
     const library: Library = await this.prisma.library.create({
@@ -303,9 +303,15 @@ export class LibraryService implements OnModuleInit {
         name: body.name,
         value: body.value,
         img: body.img || null,
-        link: body.link || null,
-        githubRepo: body.githubRepo || null,
-        npmPackage: body.npmPackage || null,
+        url: body.url || null,
+        githubUrl: body.githubUrl || null,
+        npmUrl: body.npmUrl || null,
+        starsCount: githubRepoData?.stargazers_count || 0,
+        downloadsCount: npmPackageData?.downloads || 0,
+        description: githubRepoData?.description || null,
+        disabled: githubRepoData?.disabled || false,
+        archived: githubRepoData?.archived || false,
+        githubUpdatedAt: githubRepoData?.updated_at || null,
         category: {
           connect: {
             id: categoryExists.id,
@@ -324,8 +330,6 @@ export class LibraryService implements OnModuleInit {
             id: component.id,
           })),
         },
-        githubStars: githubRepoData?.stargazers_count || 0,
-        npmDownloads: npmPackageData?.downloads || 0,
       },
       include: {
         category: true,
@@ -389,15 +393,23 @@ export class LibraryService implements OnModuleInit {
 
     const { githubRepoData, npmPackageData } =
       await this.libraryStatsService.getLibraryStats(
-        body.githubRepo,
-        body.npmPackage,
+        body.githubUrl,
+        body.npmUrl,
       );
 
     const updateData = {
       name: body.name || undefined,
       value: body.value || undefined,
       img: body.img || undefined,
-      link: body.link || undefined,
+      url: body.url || undefined,
+      githubUrl: body.githubUrl || undefined,
+      npmUrl: body.npmUrl || undefined,
+      starsCount: githubRepoData?.stargazers_count || undefined,
+      downloadsCount: npmPackageData?.downloads || undefined,
+      description: githubRepoData?.description || undefined,
+      disabled: githubRepoData?.disabled || undefined,
+      archived: githubRepoData?.archived || undefined,
+      githubUpdatedAt: githubRepoData?.updated_at || undefined,
       category: categoryExists
         ? { connect: { id: categoryExists.id } }
         : undefined,
@@ -410,10 +422,6 @@ export class LibraryService implements OnModuleInit {
       components: existingComponents.length
         ? { set: existingComponents.map((c) => ({ id: c.id })) }
         : undefined,
-      githubRepo: body.githubRepo || undefined,
-      npmPackage: body.npmPackage || undefined,
-      githubStars: githubRepoData?.stargazers_count || undefined,
-      npmDownloads: npmPackageData?.downloads || undefined,
     };
 
     const library: Library = await this.prisma.library.update({
@@ -470,8 +478,8 @@ export class LibraryService implements OnModuleInit {
         take: this.BATCH_SIZE,
         select: {
           id: true,
-          githubRepo: true,
-          npmPackage: true,
+          githubUrl: true,
+          npmUrl: true,
         },
       });
 
@@ -480,15 +488,19 @@ export class LibraryService implements OnModuleInit {
       const requests = libraries.map(async (library) => {
         const { githubRepoData, npmPackageData } =
           await this.libraryStatsService.getLibraryStats(
-            library.githubRepo,
-            library.npmPackage,
+            library.githubUrl,
+            library.npmUrl,
           );
 
         return await this.prisma.library.update({
           where: { id: library.id },
           data: {
-            githubStars: githubRepoData?.stargazers_count || 0,
-            npmDownloads: npmPackageData?.downloads || 0,
+            starsCount: githubRepoData?.stargazers_count || 0,
+            downloadsCount: npmPackageData?.downloads || 0,
+            disabled: githubRepoData?.disabled || false,
+            archived: githubRepoData?.archived || false,
+            description: githubRepoData?.description || null,
+            githubUpdatedAt: githubRepoData?.updated_at || null,
           },
         });
       });

@@ -11,11 +11,19 @@ export class UpdateLibraryDto {
 
   @IsOptional()
   @IsString()
-  img?: string;
+  img: string;
 
   @IsOptional()
   @IsString()
-  link?: string;
+  url: string;
+
+  @IsOptional()
+  @IsString()
+  githubUrl: string;
+
+  @IsOptional()
+  @IsString()
+  npmUrl: string;
 
   @IsOptional()
   @IsString()
@@ -41,14 +49,6 @@ export class UpdateLibraryDto {
     each: true,
   })
   components: string[];
-
-  @IsOptional()
-  @IsString()
-  githubRepo?: string;
-
-  @IsOptional()
-  @IsString()
-  npmPackage?: string;
 }
 
 export class UpdateLibraryParamsDto {

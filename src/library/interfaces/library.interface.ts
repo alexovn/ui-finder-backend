@@ -10,14 +10,14 @@ export interface Library {
   name: string;
   value: string;
   img: string | null;
-  link: string | null;
+  url: string | null;
+  githubUrl: string | null;
+  npmUrl: string | null;
+  starsCount: number;
+  downloadsCount: number;
   frameworks: Framework[];
   features: Feature[];
   components: Component[];
-  githubRepo: string | null;
-  npmPackage: string | null;
-  githubStars: number;
-  npmDownloads: number;
   category: Category;
   categoryId: number;
 }

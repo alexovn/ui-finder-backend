@@ -9,7 +9,7 @@ export class CreateLibraryDto {
   img?: string;
 
   @IsOptional()
-  link?: string;
+  url?: string;
 
   category: string;
 
@@ -20,8 +20,8 @@ export class CreateLibraryDto {
   components: string[];
 
   @IsOptional()
-  githubRepo?: string;
+  githubUrl?: string;
 
   @IsOptional()
-  npmPackage?: string;
+  npmUrl?: string;
 }

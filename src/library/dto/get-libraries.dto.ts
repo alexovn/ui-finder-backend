@@ -19,8 +19,8 @@ export class GetLibrariesDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(['createdAt', 'githubStars', 'npmDownloads'])
-  orderBy?: 'createdAt' | 'githubStars' | 'npmDownloads';
+  @IsIn(['createdAt', 'starsCount', 'downloadsCount'])
+  orderBy?: 'createdAt' | 'starsCount' | 'downloadsCount';
 
   @IsOptional()
   @IsString()

@@ -1,6 +1,3 @@
-/* eslint-disable @typescript-eslint/no-redundant-type-constituents */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-
 import { Injectable } from '@nestjs/common';
 import { Endpoints } from '@octokit/types';
 
@@ -18,17 +15,17 @@ export class LibraryStatsService {
   ) {}
 
   async getLibraryStats(
-    githubRepo: string | null | undefined,
-    npmPackage: string | null | undefined,
+    githubUrl: string | null | undefined,
+    npmUrl: string | null | undefined,
   ): Promise<{
     githubRepoData: GetRepoResponse['data'] | null | undefined;
     npmPackageData: GetPackageResponse | null | undefined;
   }> {
-    const repo = githubRepo
-      ? githubRepo.replace('https://github.com/', '')
+    const repo = githubUrl
+      ? githubUrl.replace('https://github.com/', '')
       : null;
-    const packageName = npmPackage
-      ? npmPackage.replace('https://www.npmjs.com/package/', '')
+    const packageName = npmUrl
+      ? npmUrl.replace('https://www.npmjs.com/package/', '')
       : null;
 
     const [githubRepoData, npmPackageData] = await Promise.all([
