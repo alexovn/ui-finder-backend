@@ -1,98 +1,66 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+[![UI Finder Banner](./.github/assets/banner.jpg)](https://ui-finder.dev/)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+# UI Finder
+UI Finder is an app that helps you find the right UI libraries in seconds. No more hours of web surfing in search of libraries that match your framework, are popular enough, and actively maintained. You can filter libraries by different settings, sort and order them as you like. Enjoy and have fun!
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+[Front-End repo](https://github.com/alexovn/ui-finder) |
+[Back-End repo](https://github.com/alexovn/ui-finder-backend)
 
-## Description
+## Features
+UI Finder is a feature-rich app designed to help developers be more productive and save hours searching for the right libraries. Here are some of its main features:
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- Filter libraries by categories, frameworks, components, and more. Use filters section or choose filters right on library cards.
+- Search libraries using the built-in search.
+- Sort and order libraries by creation date, GitHub stars, or npm downloads.
+- Share filtered results with your team and friends using a powerful URL string.
+- Lazy-load libraries using virtual-scroll (powered by [TanStack Virtual](https://tanstack.com/virtual/)).
+- Switch between light and dark theme modes.
+- Mobile-friendly: The app is fully responsive, allowing you to search for libraries directly on your mobile device or tablet.
 
-## Project setup
+## What It's Made Of
+UI Finder is built using several technologies that make it awesome.
 
-```bash
-$ pnpm install
-```
+### Front-End stack:
+- [Nuxt](https://nuxt.com/) – A core Vue.js framework powered by Nitro and H3, bringing this app to life.
+- [Nuxt UI](https://ui.nuxt.com/) – A UI library that enabled rapid development and enhanced the app with built-in components.
+- [Tailwind CSS](https://tailwindcss.com/) – A utility-first CSS framework that significantly speeds up the development process.
+- [Pinia](https://pinia.vuejs.org/) – A Vue.js store that helps avoid prop-drilling issues.
+- [Iconify](https://iconify.design/) - An open-source library with thousands of icons and some of them are used in the app.
+- [TanStack Virtual](https://tanstack.com/virtual/) - Headless UI for Virtualizing Large Element Lists
+- [VueUse](https://vueuse.org/) - Collection of Essential Vue Composition Utilities
+- [TypeScript](https://www.typescriptlang.org/) – A strongly typed programming language that prevents common JavaScript pitfalls and enhances maintainability.
 
-## Compile and run the project
+### Back-End stack:
+- [NestJS](https://nestjs.com/) - A progressive Node.js framework for building efficient, reliable and scalable server-side applications.
+- [PostgreSQL](https://www.postgresql.org/) – An open-source relational database that structures and stores library data efficiently.
+- [Prisma ORM](https://www.prisma.io/) – An ORM that helps manage the PostgreSQL database directly from the app.
+- [TypeScript](https://www.typescriptlang.org/) – A strongly typed programming language that prevents common JavaScript pitfalls and enhances maintainability.
 
-```bash
-# development
-$ pnpm run start
+## Contributions
+### How to Contribute
+This section will be updated soon.
 
-# watch mode
-$ pnpm run start:dev
+## FAQ
+### Why is UI Library X not listed?
+There are many UI libraries available on the web, making it difficult to add all of them at once.
 
-# production mode
-$ pnpm run start:prod
-```
+You're welcome to open a discussion about a library you like. If it meets the criteria, it will be added.
 
-## Run tests
+### Why is Framework X not listed in the filters?
+The goal is to support the most popular frameworks that are widely adopted and competitive.
 
-```bash
-# unit tests
-$ pnpm run test
+You're welcome to open a discussion about a framework you like. If it meets the criteria, it will be added.
 
-# e2e tests
-$ pnpm run test:e2e
+### Why are there no button, input, or other basic components in the filters?
+Good question! Basic components like buttons, inputs, and labels can often be created easily without the help of a UI library. Many of the listed libraries already include these components, so you can search for them yourself without needing a separate filter.
 
-# test coverage
-$ pnpm run test:cov
-```
+Component filters will be updated over time. Keep an eye out for changes. You're welcome to open a discussion about a component you'd like to see included. If it makes sense, it will be added.
 
-## Deployment
+### I want more filtering options!
+Filtering features will be added over time, so keep an eye out for updates. You're welcome to open a discussion about a feature you would like to see. If it makes sense, it will be added.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## Inspiration
+UI Finder is inspired by some awesome projects. Check them out:
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- [UI Lib Picker](https://ui-libs.vercel.app/) - An app for searching ui libraries for Vue 3 and Nuxt 3 frameworks.
+- [svgl](https://svgl.app/) - An app for searching svg logos.
