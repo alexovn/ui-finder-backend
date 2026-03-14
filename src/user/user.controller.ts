@@ -8,6 +8,7 @@ import {
   Delete,
   Query,
   NotFoundException,
+  ValidationPipe,
 } from '@nestjs/common';
 
 import { UserService } from './user.service';
@@ -22,7 +23,9 @@ export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @Get('email')
-  async getUserByEmail(@Query() query: GetUserQueryDto): Promise<User> {
+  async getUserByEmail(
+    @Query(new ValidationPipe()) query: GetUserQueryDto,
+  ): Promise<User> {
     const user = await this.userService.getUserByEmail(query);
     if (!user) {
       throw new NotFoundException(`User with email ${query.email} not found`);
@@ -31,7 +34,9 @@ export class UserController {
   }
 
   @Get(':id')
-  async getUserById(@Param() params: GetUserParamsDto): Promise<User> {
+  async getUserById(
+    @Param(new ValidationPipe()) params: GetUserParamsDto,
+  ): Promise<User> {
     const user = await this.userService.getUserById(params);
     if (!user) {
       throw new NotFoundException(`User with id ${params.id} not found`);
@@ -40,20 +45,24 @@ export class UserController {
   }
 
   @Post()
-  async createUser(@Body() data: CreateUserDto): Promise<User> {
+  async createUser(
+    @Body(new ValidationPipe()) data: CreateUserDto,
+  ): Promise<User> {
     return await this.userService.createUser(data);
   }
 
   @Patch(':id')
   async updateUser(
-    @Param() params: UpdateUserParamsDto,
-    @Body() data: UpdateUserDto,
+    @Param(new ValidationPipe()) params: UpdateUserParamsDto,
+    @Body(new ValidationPipe()) data: UpdateUserDto,
   ): Promise<User> {
     return await this.userService.updateUser({ params, data });
   }
 
   @Delete(':id')
-  async deleteUser(@Param() params: DeleteUserDto): Promise<User> {
+  async deleteUser(
+    @Param(new ValidationPipe()) params: DeleteUserDto,
+  ): Promise<User> {
     return await this.userService.deleteUser(params);
   }
 }

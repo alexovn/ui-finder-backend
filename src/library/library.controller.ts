@@ -21,6 +21,7 @@ import {
 } from './dto/update-library.dto';
 import { Public } from '../auth/decorators/public.decorator';
 import { RemoveLibraryParamsDto } from './dto/remove-library.dto';
+
 @Controller('libraries')
 export class LibraryController {
   constructor(private readonly libraryService: LibraryService) {}
