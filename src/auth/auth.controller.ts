@@ -5,6 +5,7 @@ import {
   Post,
   Request,
   UseGuards,
+  ValidationPipe,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 
@@ -28,7 +29,7 @@ export class AuthController {
 
   @Post('register')
   async register(
-    @Body() registerBody: RegisterRequestDto,
+    @Body(new ValidationPipe()) registerBody: RegisterRequestDto,
   ): Promise<RegisterResponseDto | BadRequestException> {
     return await this.authService.register(registerBody);
   }
