@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma.service';
 
 import { GetUserQueryDto, GetUserParamsDto } from './dto/get-user.dto';
@@ -33,6 +34,13 @@ export class UserService {
     });
   }
 
+  async handleUpdateUser({ id, data }: { id: string; data: UpdateUserDto }) {
+    return this.prisma.user.update({
+      where: { id },
+      data,
+    });
+  }
+
   async updateUser({
     params,
     data,
@@ -41,11 +49,20 @@ export class UserService {
     data: UpdateUserDto;
   }): Promise<User> {
     const { id } = params;
+    const { password, ...rest } = data;
 
-    return this.prisma.user.update({
-      where: { id },
-      data,
-    });
+    if (password) {
+      const hashedPassword = await bcrypt.hash(password, 10);
+      return this.handleUpdateUser({
+        id,
+        data: {
+          ...rest,
+          password: hashedPassword,
+        },
+      });
+    }
+
+    return await this.handleUpdateUser({ id, data: { ...rest } });
   }
 
   async deleteUser(params: DeleteUserDto): Promise<User> {
