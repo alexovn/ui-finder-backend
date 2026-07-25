@@ -6,8 +6,8 @@ async function bootstrap() {
   app.enableCors({
     origin: [
       'http://localhost:3000',
-      'https://ui-finder.dev',
-      'https://www.ui-finder.dev',
+      'https://ui-finder-dev.vercel.app',
+      'https://www.ui-finder-dev.vercel.app',
     ],
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
     credentials: true,
