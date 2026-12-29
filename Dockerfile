@@ -1,19 +1,20 @@
-FROM node:lts AS build
+FROM node:lts AS base
 ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+ENV PATH="$PNPM_HOME/bin:$PNPM_HOME:$PATH"
+ENV pnpm_config_pm_on_fail=ignore
+RUN wget -qO- https://get.pnpm.io \
+    | env ENV="$HOME/.shrc" SHELL="$(which sh)" sh - \
+    && pnpm --version
 WORKDIR /app
+
+FROM base AS build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN npx prisma generate
 RUN pnpm build
 
-FROM node:lts AS production
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
-WORKDIR /app
+FROM base AS production
 COPY --from=build /app/package.json ./
 COPY --from=build /app/pnpm-lock.yaml ./
 COPY --from=build /app/pnpm-workspace.yaml ./
